@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schnee-Finder</title>
+<meta name="claude:search" content="Schnee-Finder für Skigebiete in den Alpen, Mittelgebirgen und Skandinavien. Man wählt einen Startort und Umkreis und sieht die Gebiete nach Pistenlage sortiert, mit offenen Liften, Schneehöhe, Schneeart, 15-Tage-Neuschneeprognose und 5-Wochen-Trend. Tabelle mit Ampel-Einschätzung und Detailansicht mit Balkendiagramm.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1a22);--ink:light-dark(#10232e,#e8f1f5);--mute:light-dark(#56707d,#93aab6);
+--ice:light-dark(#e3f2f8,#16303d);--ice2:light-dark(#7cc3e3,#3b86a6);--deep:#0b3a4e;--red:#e2342d;--line:light-dark(#d5e3ea,#24404e);
+--good:light-dark(#0a7f5a,#3fd19c);--mid:light-dark(#a86a0c,#f0b44c);--bad:light-dark(#b42318,#ff7b6e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Inter,sans-serif;line-height:1.05;margin:0}
+header{background:var(--deep);color:#fff;padding:26px 0 30px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+h1{font-size:clamp(34px,6vw,52px)}
+header p{margin:6px 0 16px;color:#cfe6f0;max-width:66ch}
+form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label{font-size:13px;color:#cfe6f0;display:grid;gap:4px}
+input,select,button{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px solid #2f6a82;padding:8px 12px}
+input,select{background:#fff;color:#10232e}
+#q{width:min(300px,80vw)}
+button{background:var(--red);color:#fff;border-color:var(--red);font-weight:600;cursor:pointer;padding:8px 20px}
+button.ghost{background:transparent;border-color:#5d93a8;color:#fff}
+:focus-visible{outline:3px solid var(--ice2);outline-offset:2px}
+.stand{font-size:13px;color:#cfe6f0;margin-top:12px}
+#status{margin:18px 0 8px;min-height:1.5em}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-weight:600;text-align:left;font-size:13px;color:var(--mute);border-bottom:2px solid var(--line);padding:8px 6px;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:9px 6px;vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr{cursor:pointer}tbody tr:hover,tbody tr.sel{background:var(--ice)}
+.v{display:inline-block;font-weight:700;font-size:13px;padding:2px 9px;border-radius:99px;color:#fff;white-space:nowrap}
+.v.g{background:var(--good)}.v.m{background:var(--mid)}.v.b{background:var(--bad)}.v.x{background:#6b7f89}
+:root .v{color:light-dark(#fff,#0e1a22)}
+small,.sub{color:var(--mute);font-size:13px}
+.sub{display:block;margin-top:2px;max-width:34ch}
+#detail{margin:30px 0 40px;scroll-margin-top:12px}
+#detail h2{font-size:34px}
+.facts{display:flex;flex-wrap:wrap;gap:10px 28px;margin:12px 0 6px}
+.facts div{font-size:13px;color:var(--mute)}.facts b{display:block;font-size:22px;color:var(--ink);font-family:"Barlow Condensed",Inter,sans-serif}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px;margin-top:18px}
+.chart{display:flex;align-items:flex-end;gap:2px;height:170px;border-bottom:2px solid var(--line);padding-top:16px}
+.chart div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:var(--mute)}
+.chart b{display:block;width:100%;background:var(--ice2);border-radius:3px 3px 0 0;min-height:1px}
+.chart div.today b{background:var(--red)}
+.chart div.rain b{background:repeating-linear-gradient(45deg,var(--ice2),var(--ice2) 3px,var(--mid) 3px,var(--mid) 6px)}
+.axis{display:flex;gap:2px;font-size:11px;color:var(--mute)}.axis span{flex:1;text-align:center}
+.wk{display:grid;grid-template-columns:6.5em minmax(0,1fr) 5em;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.bar{display:block;height:14px;background:var(--line);border-radius:7px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ice2)}
+.note{font-size:13px;color:var(--mute);margin-top:10px;max-width:75ch}
+footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color:var(--mute)}
+a{color:inherit}
+@media(max-width:700px){table{font-size:14px}.hide-s{display:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Wo sind die Pisten gerade gut?</h1>
+<p>Startort wählen und Umkreis einstellen. Du siehst die Skigebiete sortiert nach Pistenlage: was die Gebiete selbst melden (offene Lifte, Schnee, Schneeart) und was in den nächsten Wochen an Schnee kommt.</p>
+<form id="f">
+<label>Startort<input id="q" list="orte" placeholder="z. B. Bremen, München, Innsbruck" autocomplete="off"></label>
+<datalist id="orte"></datalist>
+<label>Umkreis<select id="r"><option value="150">150 km</option><option value="300">300 km</option><option value="500">500 km</option><option value="800" selected>800 km</option><option value="99999">egal</option></select></label>
+<label>Pisten-Check<select id="lv"><option value="x">alle</option><option value="m">mindestens okay</option><option value="g">nur gut</option></select></label>
+<label>Sortieren nach<select id="so"><option value="pts">Pisten-Check</option><option value="dist">Entfernung</option></select></label>
+<button>Anzeigen</button>
+</form>
+<div class="stand">Stand der Daten: <b id="stand"></b>. Pistenmeldungen der Gebiete über skiresort.com, Prognose von Open-Meteo.</div>
+</div></header>
+
+<main class="wrap">
+<div id="status"></div>
+<div class="scroll"><table id="t">
+<thead><tr><th>Skigebiet</th><th>Pisten-Check</th><th class="n">Lifte offen</th><th class="n">Schnee Berg / Tal</th><th class="n hide-s">Neuschnee nächste 7 T.</th><th class="n hide-s">Entfernung</th></tr></thead>
+<tbody></tbody></table></div>
+<section id="detail"></section>
+</main>
+
+<footer><div class="wrap">
+Pisten-Check: eigene Einschätzung aus offenen Liften, gemeldeter Schneehöhe am Berg, Schneeart und Regen- oder Schneeprognose für die nächsten Tage. Die Meldungen stammen von den Skigebieten (gesammelt von <a href="https://www.skiresort.com/en/snow-reports/">skiresort.com</a>), die Prognosen aus dem ECMWF-Ensemble (15 Tage) und dem GFS-Ensemble (5 Wochen) über <a href="https://open-meteo.com/">Open-Meteo</a>, berechnet auf mittlerer Höhe des Gebiets. Ab Tag 10 ist alles nur noch Tendenz.
+</div></footer>
+
+<script>
+/*DATA*/
+const ORTE=[["Bremen",53.08,8.80],["Hamburg",53.55,9.99],["Berlin",52.52,13.40],["Hannover",52.37,9.73],["München",48.14,11.58],["Stuttgart",48.78,9.18],["Frankfurt am Main",50.11,8.68],["Köln",50.94,6.96],["Düsseldorf",51.23,6.78],["Dortmund",51.51,7.47],["Essen",51.46,7.01],["Leipzig",51.34,12.37],["Dresden",51.05,13.74],["Nürnberg",49.45,11.08],["Augsburg",48.37,10.90],["Freiburg",47.99,7.85],["Karlsruhe",49.01,8.40],["Mannheim",49.49,8.47],["Kassel",51.31,9.48],["Erfurt",50.98,11.03],["Münster",51.96,7.63],["Bielefeld",52.02,8.53],["Osnabrück",52.28,8.05],["Oldenburg",53.14,8.21],["Bremerhaven",53.54,8.58],["Kiel",54.32,10.14],["Rostock",54.09,12.10],["Göttingen",51.54,9.93],["Braunschweig",52.27,10.52],["Magdeburg",52.13,11.63],["Regensburg",49.01,12.10],["Ulm",48.40,9.99],["Kempten",47.73,10.31],["Rosenheim",47.86,12.12],["Garmisch-Partenkirchen",47.49,11.10],["Wien",48.21,16.37],["Salzburg",47.81,13.04],["Innsbruck",47.27,11.39],["Graz",47.07,15.44],["Linz",48.31,14.29],["Bregenz",47.50,9.75],["Klagenfurt",46.62,14.31],["Zürich",47.37,8.54],["Bern",46.95,7.45],["Basel",47.56,7.59],["Luzern",47.05,8.31],["Genf",46.20,6.14],["Chur",46.85,9.53],["Mailand",45.46,9.19],["Turin",45.07,7.69],["Bozen",46.50,11.35],["Verona",45.44,10.99],["Venedig",45.44,12.32],["Lyon",45.76,4.84],["Grenoble",45.19,5.72],["Annecy",45.90,6.13],["Paris",48.86,2.35],["Amsterdam",52.37,4.90],["Rotterdam",51.92,4.48],["Brüssel",50.85,4.35],["Luxemburg",49.61,6.13],["Prag",50.08,14.44],["Krakau",50.06,19.94],["Ljubljana",46.06,14.51],["Kopenhagen",55.68,12.57],["Oslo",59.91,10.75],["Stockholm",59.33,18.07],["Barcelona",41.39,2.17],["Toulouse",43.60,1.44]];
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const km=(a,b,c,d)=>{const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 12742*Math.asin(Math.sqrt(x))};
+const sum=a=>a.reduce((s,v)=>s+(v||0),0), r0=v=>Math.round(v);
+const Q={"gripping":"griffig","Artificial snow":"Kunstschnee","Powder snow":"Pulver","New snow":"Neuschnee","Old snow":"Altschnee","Wet snow":"Nassschnee","Spring snow":"Firn","Hard":"hart","Icy":"eisig","Hard-packed":"hart gepresst","Packed powder":"gepresster Pulver","Slushy":"sulzig","-":""};
+const MON={Jan:"1",Feb:"2",Mar:"3",Apr:"4",May:"5",Jun:"6",Jul:"7",Aug:"8",Sep:"9",Oct:"10",Nov:"11",Dec:"12"};
+const dmy=s=>{const m=String(s||"").match(/(\d+) (\w+) (\d{4})/);return m?m[1]+"."+(MON[m[2]]||m[2])+".":""};
+const pl=n=>n===1?"":"en";
+
+// Pisten-Check aus Meldung + Prognose
+function check(x){
+  const p=x.rep, i=x.ti, n7=sum(x.sn.slice(i,i+7)), n3=sum(x.sn.slice(i,i+3)), rain3=sum(x.rn.slice(i,i+3)), t3=sum(x.tx.slice(i,i+3))/3;
+  x.n7=n7; x.n15=sum(x.sn.slice(i));
+  const why=[];let lvl, pts=0;
+  if(!p){lvl="x";why.push("keine aktuelle Meldung");pts=Math.min(x.depth/120,1)*40+Math.min(n7/40,1)*20}
+  else{
+    const lf=p.lt?p.lo/p.lt:0, top=p.top??0, q=Q[p.q]??p.q;
+    if(!p.lo){lvl="x";why.push("Lifte zu"+(top?", "+top+" cm am Berg":""))}
+    else{
+      pts=lf*45+Math.min(top/120,1)*35+(/Pulver|Neuschnee/.test(q)?12:/griffig|gepresst/.test(q)?8:/Kunstschnee/.test(q)?4:0);
+      if(rain3>3&&t3>2){pts-=15;why.push("Regen in den nächsten Tagen")}
+      else if(t3>5){pts-=8;why.push("mild, nachmittags weich")}
+      if(n3>=10){pts+=8;why.push(r0(n3)+" cm Neuschnee bis übermorgen")}
+      if(q)why.unshift(q);
+      if(lf<0.5)why.push("erst "+r0(lf*100)+" % offen");
+      lvl=pts>=70?"g":pts>=45?"m":"b";
+    }
+  }
+  pts+=Math.min(n7/40,1)*8;
+  x.lvl=lvl;x.pts=pts;x.why=why;
+}
+DATA.forEach(check);
+const LBL={g:"gut",m:"okay",b:"mäßig",x:"zu / unklar"};
+
+$("#stand").textContent=STAND;
+$("#orte").innerHTML=ORTE.map(o=>`<option value="${esc(o[0])}">`).join("")+DATA.map(x=>`<option value="${esc(x.n)}">`).join("");
+let rows=[];
+
+function find(q){
+  const s=q.trim().toLowerCase();if(!s)return null;
+  const o=ORTE.find(o=>o[0].toLowerCase()===s)||ORTE.find(o=>o[0].toLowerCase().startsWith(s));
+  if(o)return{name:o[0],lat:o[1],lon:o[2]};
+  const d=DATA.find(x=>x.n.toLowerCase().includes(s));
+  return d?{name:d.n,lat:d.lat,lon:d.lon}:null;
+}
+
+function show(){
+  const q=$("#q").value, rad=+$("#r").value, p=find(q);
+  try{localStorage.setItem("sf2",JSON.stringify({q,rad,lv:$("#lv").value,so:$("#so").value}))}catch(_){}
+  if(q.trim()&&!p){$("#status").innerHTML="Den Ort kenne ich nicht. Nimm die nächste größere Stadt aus der Liste oder ein Skigebiet.";}
+  const lv=$("#lv").value, so=$("#so").value, RANK={g:3,m:2,b:1,x:0};
+  rows=DATA.map(x=>({...x,dist:p?km(p.lat,p.lon,x.lat,x.lon):null})).filter(x=>(x.dist==null||x.dist<=rad)&&(lv==="x"||RANK[x.lvl]>=RANK[lv]))
+    .sort((a,b)=>so==="dist"&&a.dist!=null?a.dist-b.dist:b.pts-a.pts);
+  const g=rows.filter(x=>x.lvl==="g").length;
+  if(p||!q.trim())$("#status").innerHTML=(p?`<b>${esc(p.name)}</b>, ${rad>9999?"alle Entfernungen":rad+" km Umkreis"}: `:"Alle Gebiete: ")+`${rows.length} Skigebiete${lv==="g"?" mit guten Pisten.":`${lv==="m"?" mit mindestens okayen Pisten":""}, davon <b>${g}</b> gut.`}`+(rows.length?` ${so==="dist"&&p?"Am nächsten":"Vorne"}: <b>${esc(rows[0].n)}</b>.`:" Umkreis vergrößern oder Filter lockern.")+(so==="dist"&&!p?" Für die Sortierung nach Entfernung einen Startort eingeben.":"")+` <small>Klick auf eine Zeile für Details.</small>`;
+  $("#t tbody").innerHTML=rows.map((x,i)=>{const p=x.rep;return`<tr tabindex="0" data-i="${i}">
+<td><b>${esc(x.n)}</b> <small>${esc(x.cc)}</small></td>
+<td><span class="v ${x.lvl}">${LBL[x.lvl]}</span><span class="sub">${esc(x.why.join(", "))}</span></td>
+<td class="n">${p&&p.lt?`${p.lo}/${p.lt}`:"–"}</td>
+<td class="n">${p&&p.top!=null?`${p.top} / ${p.base??"–"} cm`:`ca. ${x.depth} cm*`}</td>
+<td class="n hide-s">${r0(x.n7)} cm</td>
+<td class="n hide-s">${x.dist==null?"–":r0(x.dist)+" km"}</td></tr>`}).join("");
+  $("#detail").innerHTML="";
+}
+
+function detail(i){
+  const x=rows[i],p=x.rep;
+  document.querySelectorAll("tbody tr").forEach(t=>t.classList.toggle("sel",+t.dataset.i===i));
+  const days=x.sn.map((v,k)=>({k,v:v||0,rn:x.rn[k]||0,t:new Date(new Date(x.t0+"T12:00").getTime()+k*864e5)})).slice(x.ti);
+  const mx=Math.max(5,...days.map(o=>o.v)), wm=Math.max(10,...x.wk.map(w=>w[1]));
+  $("#detail").innerHTML=`<h2>${esc(x.n)}</h2>
+<p><span class="v ${x.lvl}">${LBL[x.lvl]}</span> ${esc(x.why.join(", "))}</p>
+<div class="facts">
+${p?`<div>Lifte offen<b>${p.lo??"–"} von ${p.lt??"–"}</b></div><div>Pisten offen<b>${p.so??"–"} von ${p.st??"–"} km</b></div>
+<div>Schnee Berg${p.eltop?" ("+p.eltop+" m)":""}<b>${p.top??"–"} cm</b></div><div>Schnee Tal${p.elbase?" ("+p.elbase+" m)":""}<b>${p.base??"–"} cm</b></div>
+<div>Schneeart<b>${esc(Q[p.q]??p.q)||"–"}</b></div><div>Letzter Schneefall<b>${dmy(p.last)||"–"}</b></div>`:`<div>Schneehöhe laut Modell<b>ca. ${x.depth} cm</b></div>`}
+<div>Neuschnee nächste 15 Tage<b>${r0(x.n15)} cm</b></div>
+</div>
+${p?`<p class="note">Meldung des Gebiets vom ${esc(dmy(p.upd))} <a href="${esc(p.url)}">Aktueller Schneebericht von ${esc(p.name)}</a></p>`:""}
+<div class="cols">
+<div><h3>Neuschnee pro Tag, nächste 15 Tage (cm)</h3><small>rot: heute · gestreift: auch Regen möglich</small>
+<div class="chart">${days.map((o,j)=>`<div class="${j===0?"today":o.rn>2?"rain":""}" title="${o.t.getDate()}.${o.t.getMonth()+1}.: ${o.v.toFixed(1)} cm Schnee, ${o.rn.toFixed(1)} mm Regen">${o.v>=1?r0(o.v):""}<b style="height:${o.v/mx*100}%"></b></div>`).join("")}</div>
+<div class="axis">${days.map((o,j)=>`<span>${j%2?"":o.t.getDate()+"."}</span>`).join("")}</div>
+<p class="note">Mittel aus 51 Läufen des europäischen Wettermodells. Tag 1 bis 7 ziemlich verlässlich, danach Tendenz.</p></div>
+<div><h3>Trend bis 5 Wochen</h3><small>Neuschnee pro Woche (Mittel) und Chance auf mehr als 10 cm</small>
+${x.wk.map(w=>{const d=new Date(w[0]+"T12:00");return`<div class="wk"><span>ab ${d.getDate()}.${d.getMonth()+1}.</span><span class="bar"><i style="width:${w[1]/wm*100}%"></i></span><span style="text-align:right"><b>${r0(w[1])} cm</b><br><small>${r0(w[2]*100)} %</small></span></div>`}).join("")}
+<p class="note">Woche 3 bis 5 zeigt nur, ob es eher schneit oder eher trocken bleibt. Die Mengen sind durch das Mitteln gedämpft.</p></div>
+</div>`;
+  $("#detail").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+}
+
+$("#f").addEventListener("submit",e=>{e.preventDefault();show()});
+["#r","#lv","#so"].forEach(s=>$(s).addEventListener("change",show));
+$("#t tbody").addEventListener("click",e=>{const t=e.target.closest("tr");if(t)detail(+t.dataset.i)});
+$("#t tbody").addEventListener("keydown",e=>{if(e.key==="Enter"){const t=e.target.closest("tr");if(t)detail(+t.dataset.i)}});
+try{const s=JSON.parse(localStorage.getItem("sf2")||"null");if(s){$("#q").value=s.q;$("#r").value=s.rad;if(s.lv)$("#lv").value=s.lv;if(s.so)$("#so").value=s.so}}catch(_){}
+show();
+}
+</script>
+</body>
+</html>
