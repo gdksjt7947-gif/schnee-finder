@@ -2,7 +2,7 @@
 
 **Wo sind die Pisten gerade gut?** Startort eingeben, Umkreis wählen und sehen, welche Skigebiete in der Nähe gerade gute Bedingungen haben und wo in den nächsten Wochen Schnee kommt.
 
-**Ausprobieren:** https://DEIN-GITHUB-NAME.github.io/schnee-finder/
+**Ausprobieren:** https://gdksjt7947-gif.github.io/schnee-finder/
 
 ## Was der Schnee-Finder zeigt
 
